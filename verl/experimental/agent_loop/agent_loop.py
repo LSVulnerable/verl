@@ -84,6 +84,14 @@ class AgentLoopMetrics(BaseModel):
     tool_calls: float = 0.0
     compute_score: float = 0.0
     num_preempted: int = -1  # -1 means not available
+    sandbox_init: float = 0.0
+    rollout_prefill_decode: float = 0.0
+    environment_interaction: float = 0.0
+    reward_verify: float = 0.0
+    proxy_session: float = 0.0
+    llm_prompt_tokens: int = 0
+    llm_completion_tokens: int = 0
+    agent_unattributed: float = 0.0
 
 
 class AgentLoopOutput(BaseModel):
@@ -1131,6 +1139,22 @@ class AgentLoopManager:
         t_generate_sequences = np.array([metric["generate_sequences"] for chunk in metrics for metric in chunk])
         t_tool_calls = np.array([metric["tool_calls"] for chunk in metrics for metric in chunk])
         t_compute_score = np.array([metric["compute_score"] for chunk in metrics for metric in chunk])
+        t_sandbox_init = np.array([metric.get("sandbox_init", 0.0) for chunk in metrics for metric in chunk])
+        t_rollout_prefill_decode = np.array(
+            [metric.get("rollout_prefill_decode", 0.0) for chunk in metrics for metric in chunk]
+        )
+        t_environment_interaction = np.array(
+            [metric.get("environment_interaction", 0.0) for chunk in metrics for metric in chunk]
+        )
+        t_reward_verify = np.array([metric.get("reward_verify", 0.0) for chunk in metrics for metric in chunk])
+        t_proxy_session = np.array([metric.get("proxy_session", 0.0) for chunk in metrics for metric in chunk])
+        t_llm_prompt_tokens = np.array([metric.get("llm_prompt_tokens", 0) for chunk in metrics for metric in chunk])
+        t_llm_completion_tokens = np.array(
+            [metric.get("llm_completion_tokens", 0) for chunk in metrics for metric in chunk]
+        )
+        t_agent_unattributed = np.array(
+            [metric.get("agent_unattributed", 0.0) for chunk in metrics for metric in chunk]
+        )
         num_preempted = np.array([metric["num_preempted"] for chunk in metrics for metric in chunk])
         timing["agent_loop/num_preempted/min"] = num_preempted.min()
         timing["agent_loop/num_preempted/max"] = num_preempted.max()
@@ -1144,6 +1168,30 @@ class AgentLoopManager:
         timing["agent_loop/compute_score/min"] = t_compute_score.min()
         timing["agent_loop/compute_score/max"] = t_compute_score.max()
         timing["agent_loop/compute_score/mean"] = t_compute_score.mean()
+        timing["agent_loop/sandbox_init/min"] = t_sandbox_init.min()
+        timing["agent_loop/sandbox_init/max"] = t_sandbox_init.max()
+        timing["agent_loop/sandbox_init/mean"] = t_sandbox_init.mean()
+        timing["agent_loop/rollout_prefill_decode/min"] = t_rollout_prefill_decode.min()
+        timing["agent_loop/rollout_prefill_decode/max"] = t_rollout_prefill_decode.max()
+        timing["agent_loop/rollout_prefill_decode/mean"] = t_rollout_prefill_decode.mean()
+        timing["agent_loop/environment_interaction/min"] = t_environment_interaction.min()
+        timing["agent_loop/environment_interaction/max"] = t_environment_interaction.max()
+        timing["agent_loop/environment_interaction/mean"] = t_environment_interaction.mean()
+        timing["agent_loop/reward_verify/min"] = t_reward_verify.min()
+        timing["agent_loop/reward_verify/max"] = t_reward_verify.max()
+        timing["agent_loop/reward_verify/mean"] = t_reward_verify.mean()
+        timing["agent_loop/proxy_session/min"] = t_proxy_session.min()
+        timing["agent_loop/proxy_session/max"] = t_proxy_session.max()
+        timing["agent_loop/proxy_session/mean"] = t_proxy_session.mean()
+        timing["agent_loop/llm_prompt_tokens/min"] = t_llm_prompt_tokens.min()
+        timing["agent_loop/llm_prompt_tokens/max"] = t_llm_prompt_tokens.max()
+        timing["agent_loop/llm_prompt_tokens/mean"] = t_llm_prompt_tokens.mean()
+        timing["agent_loop/llm_completion_tokens/min"] = t_llm_completion_tokens.min()
+        timing["agent_loop/llm_completion_tokens/max"] = t_llm_completion_tokens.max()
+        timing["agent_loop/llm_completion_tokens/mean"] = t_llm_completion_tokens.mean()
+        timing["agent_loop/agent_unattributed/min"] = t_agent_unattributed.min()
+        timing["agent_loop/agent_unattributed/max"] = t_agent_unattributed.max()
+        timing["agent_loop/agent_unattributed/mean"] = t_agent_unattributed.mean()
 
         # batch sequence generation is bounded by the slowest sample
         slowest = np.argmax(t_generate_sequences + t_tool_calls + t_compute_score)
@@ -1151,6 +1199,14 @@ class AgentLoopManager:
         timing["agent_loop/slowest/generate_sequences"] = t_generate_sequences[slowest]
         timing["agent_loop/slowest/tool_calls"] = t_tool_calls[slowest]
         timing["agent_loop/slowest/compute_score"] = t_compute_score[slowest]
+        timing["agent_loop/slowest/sandbox_init"] = t_sandbox_init[slowest]
+        timing["agent_loop/slowest/rollout_prefill_decode"] = t_rollout_prefill_decode[slowest]
+        timing["agent_loop/slowest/environment_interaction"] = t_environment_interaction[slowest]
+        timing["agent_loop/slowest/reward_verify"] = t_reward_verify[slowest]
+        timing["agent_loop/slowest/proxy_session"] = t_proxy_session[slowest]
+        timing["agent_loop/slowest/llm_prompt_tokens"] = t_llm_prompt_tokens[slowest]
+        timing["agent_loop/slowest/llm_completion_tokens"] = t_llm_completion_tokens[slowest]
+        timing["agent_loop/slowest/agent_unattributed"] = t_agent_unattributed[slowest]
         timing["agent_loop/slowest/num_preempted"] = num_preempted[slowest]
 
         if "attention_mask" in output.batch:
